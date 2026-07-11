@@ -56,17 +56,15 @@ impl PromptConstructor {
                     Self::replace_placeholders(v, inputs)?;
                 }
             }
-            Value::String(s) => {
-                if s.starts_with("{{") && s.ends_with("}}") {
-                    let key = s.trim_start_matches("{{").trim_end_matches("}}").trim();
-                    if let Some(replacement) = inputs.get(key) {
-                        *value = replacement.clone();
-                    } else {
-                        return Err(AppError::PromptConstruction(format!(
-                            "Missing input for placeholder: {}",
-                            key
-                        )));
-                    }
+            Value::String(s) if s.starts_with("{{") && s.ends_with("}}") => {
+                let key = s.trim_start_matches("{{").trim_end_matches("}}").trim();
+                if let Some(replacement) = inputs.get(key) {
+                    *value = replacement.clone();
+                } else {
+                    return Err(AppError::PromptConstruction(format!(
+                        "Missing input for placeholder: {}",
+                        key
+                    )));
                 }
             }
             _ => {}
