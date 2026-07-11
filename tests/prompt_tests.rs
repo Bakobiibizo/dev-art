@@ -3,7 +3,7 @@ use serde_json::json;
 
 #[test]
 fn test_construct_prompt() {
-    let mut constructor = PromptConstructor::new();
+    let constructor = PromptConstructor::new();
     let template = json!({
         "node1": {
             "inputs": {

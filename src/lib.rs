@@ -13,13 +13,13 @@
 //! `PromptConstructor`, and `WorkflowManager`.
 pub mod api;
 pub mod comfyui;
-pub mod prompt;
-pub mod workflow;
-pub mod utils;
 pub mod config;
 pub mod error;
+pub mod prompt;
+pub mod utils;
+pub mod workflow;
 
-pub use config::Config;
 pub use comfyui::client::ComfyUIClient;
+pub use config::Config;
 pub use prompt::constructor::PromptConstructor;
 pub use workflow::manager::WorkflowManager;

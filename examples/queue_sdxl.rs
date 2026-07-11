@@ -1,5 +1,5 @@
-use comfyui_api_proxy::{Config, ComfyUIClient};
-use serde_json::{Value, json};
+use comfyui_api_proxy::{ComfyUIClient, Config};
+use serde_json::{json, Value};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {

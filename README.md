@@ -1,6 +1,6 @@
 # ComfyUI API Proxy
 
-A small Rust service and library that proxies to a running ComfyUI instance and helps you:
+A production-oriented, architecture-neutral Rust control-plane for a running ComfyUI instance. It does not install ComfyUI or models: [`dev-comfy`](https://github.com/Bakobiibizo/dev-comfy) owns that GPU runtime, while this repository owns API, workflow and CLI concerns.
 
 - Serve a simple HTTP API over Axum to queue prompts, fetch images, inspect history, and manage stored workflows.
 - Construct prompt JSONs from templates using placeholder replacement.
@@ -28,7 +28,7 @@ The crate exposes a library API and also includes a binary that starts the HTTP 
 
 Environment variables (loaded via `dotenv` if present):
 
-- `COMFYUI_URL`: Base URL of your ComfyUI instance. Default: `https://comfy-agentartificial.ngrok.dev`.
+- `COMFYUI_URL`: Base URL of your ComfyUI instance. Default: `http://localhost:8188`.
 - `STATIC_DRIVE_PATH`: Path to a local directory to poll for new files. Default: `./static`.
 
 Example `.env`:
@@ -79,7 +79,24 @@ use comfyui_api_proxy::{Config, ComfyUIClient, PromptConstructor, WorkflowManage
 cargo run
 ```
 
-Server listens on `127.0.0.1:3000` with permissive CORS.
+Server listens on `127.0.0.1:8189` by default.
+
+For a containerized proxy pointed at ComfyUI on the host:
+
+```sh
+COMFYUI_URL=http://host.docker.internal:8188 docker compose up --build
+```
+
+The proxy image builds on amd64 and ARM64 and has no CUDA/PyTorch dependency. CPU versus NVIDIA execution is a `dev-comfy` deployment choice, so the same proxy image works with either backend.
+
+Operational endpoints:
+
+- `GET /healthz` checks the proxy process only.
+- `GET /readyz` checks that ComfyUI answers `/system_stats`.
+- `GET /jobs` returns ComfyUI's running and pending queues.
+- `POST /jobs/interrupt` requests interruption of the active ComfyUI job.
+
+Workflow names are restricted to portable identifier characters and writes are atomic. Persist `prompts/` (Compose does so by default); do not place secrets in workflow JSON.
 
 ## Notes and Limitations
 

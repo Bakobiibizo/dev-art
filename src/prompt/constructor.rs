@@ -3,10 +3,16 @@
 //! Given a JSON `template` and an `inputs` object, recursively walks the
 //! template and replaces any string values of the form `{{ key }}` with
 //! `inputs[key]`, returning a constructed JSON value.
+use crate::error::{AppError, AppResult};
 use serde_json::Value;
-use crate::error::{AppResult, AppError};
 
 pub struct PromptConstructor;
+
+impl Default for PromptConstructor {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl PromptConstructor {
     pub fn new() -> Self {
@@ -20,34 +26,34 @@ impl PromptConstructor {
         self.validate_inputs(inputs)?;
 
         let mut constructed = template.clone();
-        self.replace_placeholders(&mut constructed, inputs)?;
+        Self::replace_placeholders(&mut constructed, inputs)?;
 
         Ok(constructed)
     }
 
     /// TODO: Placeholder for template validation (shape, required fields, etc.).
-    fn validate_template(&self, template: &Value) -> AppResult<()> {
+    fn validate_template(&self, _template: &Value) -> AppResult<()> {
         // Add template validation logic here
         Ok(())
     }
 
     /// TODO: Placeholder for input validation.
-    fn validate_inputs(&self, inputs: &Value) -> AppResult<()> {
+    fn validate_inputs(&self, _inputs: &Value) -> AppResult<()> {
         // Add input validation logic here
         Ok(())
     }
 
     /// Recursively replace `{{key}}` strings with `inputs[key]`.
-    fn replace_placeholders(&self, value: &mut Value, inputs: &Value) -> AppResult<()> {
+    fn replace_placeholders(value: &mut Value, inputs: &Value) -> AppResult<()> {
         match value {
             Value::Object(map) => {
                 for (_, v) in map.iter_mut() {
-                    self.replace_placeholders(v, inputs)?;
+                    Self::replace_placeholders(v, inputs)?;
                 }
             }
             Value::Array(arr) => {
                 for v in arr.iter_mut() {
-                    self.replace_placeholders(v, inputs)?;
+                    Self::replace_placeholders(v, inputs)?;
                 }
             }
             Value::String(s) => {
@@ -56,7 +62,10 @@ impl PromptConstructor {
                     if let Some(replacement) = inputs.get(key) {
                         *value = replacement.clone();
                     } else {
-                        return Err(AppError::PromptConstruction(format!("Missing input for placeholder: {}", key)));
+                        return Err(AppError::PromptConstruction(format!(
+                            "Missing input for placeholder: {}",
+                            key
+                        )));
                     }
                 }
             }

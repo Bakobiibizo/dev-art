@@ -1,4 +1,4 @@
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 
 pub fn parse_set_pairs(items: &[String]) -> Result<Vec<(Vec<String>, Value)>, String> {
     let mut out = Vec::new();
@@ -14,17 +14,31 @@ pub fn parse_set_pairs(items: &[String]) -> Result<Vec<(Vec<String>, Value)>, St
 }
 
 pub fn parse_value(src: &str) -> Value {
-    if let Ok(v) = serde_json::from_str::<Value>(src) { return v; }
-    if src.eq_ignore_ascii_case("null") { return Value::Null; }
-    if src.eq_ignore_ascii_case("true") { return Value::Bool(true); }
-    if src.eq_ignore_ascii_case("false") { return Value::Bool(false); }
-    if let Ok(i) = src.parse::<i64>() { return Value::from(i); }
-    if let Ok(f) = src.parse::<f64>() { return json!(f); }
+    if let Ok(v) = serde_json::from_str::<Value>(src) {
+        return v;
+    }
+    if src.eq_ignore_ascii_case("null") {
+        return Value::Null;
+    }
+    if src.eq_ignore_ascii_case("true") {
+        return Value::Bool(true);
+    }
+    if src.eq_ignore_ascii_case("false") {
+        return Value::Bool(false);
+    }
+    if let Ok(i) = src.parse::<i64>() {
+        return Value::from(i);
+    }
+    if let Ok(f) = src.parse::<f64>() {
+        return json!(f);
+    }
     Value::String(src.to_string())
 }
 
 pub fn apply_set_path(root: &mut Value, path: &[String], new_val: Value) -> bool {
-    if path.is_empty() { return false; }
+    if path.is_empty() {
+        return false;
+    }
     let mut cur = root;
     for (i, key) in path.iter().enumerate() {
         let is_last = i == path.len() - 1;
@@ -57,7 +71,10 @@ pub fn ensure_filename_prefix(graph: &mut Value, default_prefix: &str) {
             if node.get("class_type").and_then(|v| v.as_str()) == Some("SaveImage") {
                 if let Some(inputs) = node.get_mut("inputs").and_then(|v| v.as_object_mut()) {
                     if !inputs.contains_key("filename_prefix") {
-                        inputs.insert("filename_prefix".to_string(), Value::String(default_prefix.to_string()));
+                        inputs.insert(
+                            "filename_prefix".to_string(),
+                            Value::String(default_prefix.to_string()),
+                        );
                     }
                 }
             }
@@ -88,7 +105,10 @@ const KNOWN_PARAM_KEYS: &[&str] = &[
 ///   CLIPTextEncode). If the caller wants different values per text node, they can
 ///   still use explicit `sets` paths.
 pub fn apply_params_map(graph: &mut Value, params: &Value) {
-    let obj = match params.as_object() { Some(o) => o, None => return };
+    let obj = match params.as_object() {
+        Some(o) => o,
+        None => return,
+    };
 
     // Handle specialized text mapping first (positive/negative)
     let text_pos = obj.get("text_positive").cloned();
@@ -104,7 +124,9 @@ pub fn apply_params_map(graph: &mut Value, params: &Value) {
             kvs.push((k, v));
         }
     }
-    if kvs.is_empty() { return; }
+    if kvs.is_empty() {
+        return;
+    }
 
     if let Some(nodes) = graph.as_object_mut() {
         for (_id, node) in nodes.iter_mut() {
@@ -145,11 +167,11 @@ fn apply_text_pos_neg(graph: &mut Value, text_pos: Option<&Value>, text_neg: Opt
 
     // Fallback to applying on CLIPTextEncode nodes in encounter order
     if (!applied_pos && text_pos.is_some()) || (!applied_neg && text_neg.is_some()) {
-        let mut clip_nodes = collect_clip_textencode_ids(graph);
+        let clip_nodes = collect_clip_textencode_ids(graph);
 
         if let Some(v) = text_pos {
             if !applied_pos {
-                if let Some(first) = clip_nodes.get(0) {
+                if let Some(first) = clip_nodes.first() {
                     let _ = set_node_text(graph, first, v);
                 }
             }
@@ -173,14 +195,22 @@ fn find_first_node_id_by_class(graph: &Value, class_type: &str) -> Option<String
     })
 }
 
-fn source_node_id_from_ksampler_input(graph: &Value, ksampler_id: &str, input_name: &str) -> Option<String> {
+fn source_node_id_from_ksampler_input(
+    graph: &Value,
+    ksampler_id: &str,
+    input_name: &str,
+) -> Option<String> {
     let node = graph.get(ksampler_id)?;
     let inputs = node.get("inputs")?.as_object()?;
     let source = inputs.get(input_name)?;
     if let Some(arr) = source.as_array() {
-        if let Some(idv) = arr.get(0) {
-            if let Some(s) = idv.as_str() { return Some(s.to_string()); }
-            if let Some(n) = idv.as_i64() { return Some(n.to_string()); }
+        if let Some(idv) = arr.first() {
+            if let Some(s) = idv.as_str() {
+                return Some(s.to_string());
+            }
+            if let Some(n) = idv.as_i64() {
+                return Some(n.to_string());
+            }
         }
     }
     None
@@ -197,7 +227,8 @@ fn set_node_text(graph: &mut Value, node_id: &str, v: &Value) -> bool {
 }
 
 fn collect_clip_textencode_ids(graph: &Value) -> Vec<String> {
-    let mut ids: Vec<String> = graph.as_object()
+    let mut ids: Vec<String> = graph
+        .as_object()
         .into_iter()
         .flat_map(|o| o.iter())
         .filter_map(|(id, node)| {
